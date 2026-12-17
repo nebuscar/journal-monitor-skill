@@ -26,7 +26,7 @@ Track journal submissions in **Editorial Manager**, **ScholarOne / Manuscript Ce
 把下面这句话发给 Codex：
 
 ```text
-使用 $skill-installer 从 https://github.com/Brad-zqh/journal-monitor-skill/tree/main/skills/journal-monitor 安装 journal-monitor skill。
+使用 $skill-installer 从 https://github.com/nebuscar/journal-monitor-skill/tree/main/skills/journal-monitor 安装 journal-monitor skill。
 ```
 
 也可以把仓库中的 `skills/journal-monitor` 文件夹复制到自己的 `$CODEX_HOME/skills/`；未设置 `CODEX_HOME` 时使用 `~/.codex/skills/`。已存在同名 skill 时先检查其内容，避免覆盖自己的配置。
@@ -48,7 +48,7 @@ skill 会指导 Codex 操作工具仓库；仅安装 skill 不会启动监控、
 需要 Python 3.10+，CI 使用 Python 3.12。
 
 ```bash
-git clone https://github.com/Brad-zqh/journal-monitor-skill.git
+git clone https://github.com/nebuscar/journal-monitor-skill.git
 cd journal-monitor-skill
 python -m pip install -r requirements.txt
 python -m playwright install chromium  # SR 适配器需要
