@@ -1,0 +1,6 @@
+interface:
+  display_name: "Journal Monitor"
+  short_description: "Query manuscript statuses from your own tables"
+  default_prompt: "Use $journal-monitor to query the manuscript statuses in my current submission table."
+policy:
+  allow_implicit_invocation: true
