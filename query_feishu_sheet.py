@@ -23,7 +23,7 @@ from collections import Counter, defaultdict
 from frontiers_portal import query_frontiers_records
 from ieee_access_portal import QueryResult, query_access_records
 from submission_workbook import SubmissionRecord, resolve_header_columns, validate_column_mapping
-from submission_rules import is_rejected_status
+from submission_rules import is_rejected_status, is_withdrawn_status
 
 
 PROJECT_DIR = Path(__file__).resolve().parent
@@ -523,6 +523,23 @@ async def run(source_url: str, sheet_name: str = "投稿",
         process_items = [item for item, _ in kept]
         process_records = [record for _, record in kept]
         skipped_count += len(rejected_skips)
+
+    withdrawn_skips = []
+    kept = []
+    for item, record in zip(process_items, process_records):
+        if is_withdrawn_status(item.get("status", "")):
+            withdrawn_skips.append({
+                "row_number": item["row_number"],
+                "manuscript_id": item["manuscript_id"],
+                "journal": item["journal"],
+                "status": item.get("status", ""),
+                "reason": "already_withdrawn",
+            })
+        else:
+            kept.append((item, record))
+    process_items = [item for item, _ in kept]
+    process_records = [record for _, record in kept]
+    skipped_count += len(withdrawn_skips)
     email_counts = Counter(
         (record.email.casefold(), _normalize(record.journal))
         for record in records if record.email
@@ -554,7 +571,8 @@ async def run(source_url: str, sheet_name: str = "投稿",
         "record_count": len(process_records),
         "skipped_count": skipped_count,
         "rejected_skipped_count": len(rejected_skips),
-        "skipped_records": rejected_skips,
+        "withdrawn_skipped_count": len(withdrawn_skips),
+        "skipped_records": rejected_skips + withdrawn_skips,
         "include_rejected": include_rejected,
         "writeback_enabled": writeback,
         "result_count": 0,
@@ -630,6 +648,15 @@ async def run(source_url: str, sheet_name: str = "投稿",
                     "registration_status": "not_selected",
                     "token_usage": "not_attributable_per_manuscript",
                 })
+            for item in withdrawn_skips:
+                writer.writerow({
+                    "manuscript_id": item["manuscript_id"],
+                    "journal": item["journal"],
+                    "status": item["status"],
+                    "result_code": "skipped_withdrawn",
+                    "registration_status": "not_selected",
+                    "token_usage": "not_attributable_per_manuscript",
+                })
 
     def write_metrics() -> None:
         metrics["record_count"] = len(process_records)
@@ -654,6 +681,11 @@ async def run(source_url: str, sheet_name: str = "投稿",
             f"已拒稿跳过 {len(rejected_skips)} 条，保留原查询日期、状态和证据。",
             flush=True,
         )
+    if withdrawn_skips:
+        print(
+            f"已撤稿跳过 {len(withdrawn_skips)} 条，保留原查询日期、状态和证据。",
+            flush=True,
+        )
 
     def checkpoint() -> None:
         checkpoint_path.write_text(
@@ -664,7 +696,8 @@ async def run(source_url: str, sheet_name: str = "投稿",
                 "record_count": len(process_records),
                 "result_count": len(results),
                 "rejected_skipped_count": len(rejected_skips),
-                "skipped_records": rejected_skips,
+                "withdrawn_skipped_count": len(withdrawn_skips),
+                "skipped_records": rejected_skips + withdrawn_skips,
                 "results": [result.as_public_dict() for result in results],
             }, ensure_ascii=False, indent=2),
             encoding="utf-8",

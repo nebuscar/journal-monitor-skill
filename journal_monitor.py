@@ -151,7 +151,7 @@ def _selection(profile: dict, args) -> tuple[set[str] | None, set[str] | None, b
 
 def preview(profile_path: Path, args) -> dict:
     """Read source identities only; never open a journal portal or write back."""
-    from submission_rules import is_rejected_status
+    from submission_rules import is_rejected_status, is_withdrawn_status
     profile = load_profile(profile_path)
     source = profile["source"]
     columns = source.get("columns") or None
@@ -197,6 +197,8 @@ def preview(profile_path: Path, args) -> dict:
     for item in selected:
         if not include_rejected and is_rejected_status(item["status"]):
             item["selection"] = "skipped_rejected"
+        elif is_withdrawn_status(item["status"]):
+            item["selection"] = "skipped_withdrawn"
         elif not item["has_credentials"]:
             item["selection"] = "missing_credentials"
         else:
@@ -206,6 +208,7 @@ def preview(profile_path: Path, args) -> dict:
         "source_type": source["type"], "source_record_count": len(records),
         "selected_record_count": len(selected),
         "rejected_skipped_count": sum(row["selection"] == "skipped_rejected" for row in selected),
+        "withdrawn_skipped_count": sum(row["selection"] == "skipped_withdrawn" for row in selected),
         "output_directory": profile["output"]["directory"],
         "writeback_enabled": profile["output"].get("writeback", False),
         "portal_queries_performed": False, "source_written": False, "records": selected,

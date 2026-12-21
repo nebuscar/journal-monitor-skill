@@ -19,7 +19,7 @@ from frontiers_portal import query_frontiers_records
 from ieee_access_portal import QueryResult, query_access_records
 from status_report import write_html_report
 from submission_workbook import RowIssue, SubmissionRecord
-from submission_rules import is_rejected_status
+from submission_rules import is_rejected_status, is_withdrawn_status
 
 
 PROJECT_DIR = Path(__file__).resolve().parent
@@ -122,13 +122,13 @@ def _prepare_records(
                 f"表中状态为 {record.phase}，已跳过；未登录投稿系统。",
             ))
             continue
-        kind = _journal_kind(record.journal)
-        if not include_rejected and is_rejected_status(record.phase):
+        if is_withdrawn_status(record.phase):
             results.append(_local_result(
-                record, "skipped_rejected",
+                record, "skipped_withdrawn",
                 f"表中状态为 {record.phase}，已跳过；未登录投稿系统。",
             ))
             continue
+        kind = _journal_kind(record.journal)
         if id_counts[(record.manuscript_id.casefold(), kind or "")] > 1:
             results.append(_local_result(
                 record,

@@ -23,3 +23,18 @@ def is_rejected_status(value: str) -> bool:
         r"(?:reject|rejected|rejection|拒稿|已拒稿|拒绝|已拒绝)",
         status,
     ))
+
+
+def is_withdrawn_status(value: str) -> bool:
+    """Recognize explicit withdrawal labels that should not be queried again."""
+    status = re.sub(r"\s+", " ", str(value or "").strip()).casefold()
+    status = status.rstrip(".。")
+    return status in {
+        "withdrawn", "withdraw", "manuscript withdrawn",
+        "submission withdrawn", "article withdrawn",
+        "withdrawn by author", "withdrawn by the author",
+        "withdrawn by editor", "withdrawn by the editor",
+        "withdrawn by editorial office", "withdrawn by the editorial office",
+        "撤稿", "已撤稿", "撤回", "已撤回",
+        "投稿已撤回", "稿件已撤回", "作者撤稿", "已撤回投稿",
+    }

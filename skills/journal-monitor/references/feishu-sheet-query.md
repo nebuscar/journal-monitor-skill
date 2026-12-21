@@ -20,7 +20,7 @@ Use this workflow when the user provides a regular Feishu spreadsheet (not a Bas
 
 Use repeatable `--journal` filters to limit the selected IDs to their intended journals, for example `python query_feishu_sheet.py --source-url "<current regular spreadsheet/Wiki link>" --sheet "投稿" --id F1674-2 --journal "IEEE Access"`; `Access` and `IEEE Access` are equivalent aliases, and `--skip-journal` is applied afterward.
 
-Before portal login, exclude rows whose existing `状态` is an explicit final rejection label. This default also applies to ID/journal-filtered queries. Preserve those rows' date, status and evidence completely, log them as `skipped_rejected`, and do not assign fresh query timestamps. Only use `--include-rejected` for an explicit request to recheck rejected records. The predicate is shared with workbook/Base queries in `submission_rules.py`; it does not skip accepted or withdrawn records.
+Before portal login, exclude rows whose existing status is an explicit final rejection label or a withdrawn label. This applies to ID/journal-filtered queries too. Preserve their date, status and evidence, log them separately as `skipped_rejected` or `skipped_withdrawn`, and do not assign fresh query timestamps. `--include-rejected` can recheck rejected records when explicitly requested; withdrawn rows remain skipped. Shared predicates in `submission_rules.py` apply to workbook, Base and regular-sheet queries.
 
 ## Status and screenshot writeback
 

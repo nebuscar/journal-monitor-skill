@@ -67,7 +67,7 @@ python .\journal-monitor\scripts\journal_monitor.py configure `
   --writeback
 ```
 
-`--writeback` 只适用于用户明确授权的飞书普通表格，并只更新配置中识别到的查询日期、状态和证据列。默认跳过已明确拒稿的记录；需要复核时添加 `--include-rejected`。
+`--writeback` 只适用于用户明确授权的飞书普通表格，并只更新配置中识别到的查询日期、状态和证据列。默认跳过已明确拒稿或撤稿（`withdrawn`）的记录，并保留其原有登记；需要复核拒稿记录时添加 `--include-rejected`。撤稿记录始终跳过。
 
 ## 预览、检查和查询
 

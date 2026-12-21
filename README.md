@@ -7,7 +7,7 @@
 - 输入源：本地 `.xlsx`、飞书普通电子表格、飞书多维表格（Base）。
 - 支持批量查询、稿件字段映射、详情截图和可选 HTML 报告。
 - 飞书普通表格可选择将查询日期、状态、证据截图覆盖写回表格；Excel 和 Base 查询结果保存在本地证据目录。
-- 默认跳过表中明确标记为拒稿的稿件。
+- 默认跳过表中明确标记为拒稿或撤稿（`withdrawn`）的稿件，并保留原查询日期、状态和证据。
 - Windows 可按用户指定的时间创建每日定时任务；任务需手动启用。
 - 代码已接入 Scientific Reports、IEEE Access、Frontiers、BMC Psychology、BMC Psychiatry、BMC Public Health、PLOS ONE 和 PeerJ 的查询适配器。实际登录与页面结构仍需按使用者的账号和期刊核验。
 
@@ -76,7 +76,7 @@ SR 查询使用 Playwright；IEEE Access 和 Frontiers 使用 Selenium 驱动 Ed
   --writeback
 ```
 
-飞书多维表格（Base）使用 `--source-type feishu_base`、`--source-url` 和 `--table`。Base 查询目前只保存本地证据，不回写 Base。普通表格只有明确启用 `--writeback` 后才会覆盖登记查询日期、状态和证据。
+飞书多维表格（Base）使用 `--source-type feishu_base`、`--source-url` 和 `--table`。Base 查询目前只保存本地证据，不回写 Base。普通表格只有明确启用 `--writeback` 后才会覆盖登记查询日期、状态和证据。表中已标记为拒稿或撤稿（`withdrawn`）的稿件默认跳过，并保留原查询日期、状态和证据。
 
 必要字段映射为 `manuscript_id`、`journal`、`email`、`password`。`title`、`system_number`、`phase`、`status`、`query_date`、`evidence`、`query_enabled` 可按表格实际列名补充映射。密码在查询时从输入表读取，不保存在个人配置中。
 

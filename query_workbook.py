@@ -13,7 +13,7 @@ import sys
 from ieee_access_portal import QueryResult, query_access_records
 from frontiers_portal import query_frontiers_records
 from submission_workbook import RowIssue, SubmissionRecord, read_submission_workbook
-from submission_rules import is_rejected_status
+from submission_rules import is_rejected_status, is_withdrawn_status
 from status_report import write_html_report
 from query_feishu_sheet import _query_sr
 
@@ -106,9 +106,9 @@ def _select_records(
                 f"表中状态为 {record.phase}，已跳过；未登录投稿系统。",
             ))
             continue
-        if not include_rejected and is_rejected_status(record.phase):
+        if is_withdrawn_status(record.phase):
             selected_results.append(_issue_result(
-                record, "skipped_rejected",
+                record, "skipped_withdrawn",
                 f"表中状态为 {record.phase}，已跳过；未登录投稿系统。",
             ))
             continue

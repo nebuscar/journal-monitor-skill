@@ -197,7 +197,7 @@ def _task_xml(config: dict, config_path: Path) -> tuple[str, datetime]:
     registration = element(task, "RegistrationInfo")
     element(registration, "Description",
             "Daily manuscript status queries from the configured source/profile; "
-            "already rejected rows are skipped unless explicitly configured otherwise.")
+            "already rejected and withdrawn rows are skipped unless explicitly configured otherwise.")
     boundary = _next_occurrence(config["time"], config["timezone"])
     triggers = element(task, "Triggers")
     daily = element(triggers, "CalendarTrigger")

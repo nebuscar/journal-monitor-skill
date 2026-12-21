@@ -16,7 +16,7 @@ The timezone is `Asia/Shanghai`. Registration starts at the next future occurren
 
 The runner reads current sheet credentials only through `query_feishu_sheet.py`, overwrites only eligible rows' query date/status/evidence, and does not generate HTML or start a Codex turn. Config lives in ignored `.journal-monitor/schedule.json`; scheduler execution receipts in `.journal-monitor/schedule_runs/`; query metrics in `evidence/runs/`.
 
-Already rejected rows are skipped by default before portal login and retain all prior output cells. Count them separately in metrics. Matching is on explicit final rejection labels, not substrings; accepted, withdrawn, uncertain or negated statuses are not rejected by this rule. It applies to local workbook, Base and regular-sheet query entry points. `--include-rejected` is an explicit manual override; a source status change also restores eligibility.
+Rows already marked rejected or withdrawn are skipped before portal login and retain all prior output cells. Count each category separately in metrics. Rejection matching uses explicit final rejection labels, not substrings; withdrawn matching uses explicit withdrawal labels. The rules apply to local workbook, Base and regular-sheet queries. `--include-rejected` can recheck a rejected row when explicitly requested; withdrawn rows remain skipped.
 
 Before activation, establish:
 
