@@ -369,8 +369,11 @@ async def _peerj_candidates(page):
         const u=new URL(a.href,location.href);
         if(!/(^|\\.)peerj\\.com$/.test(u.hostname)) continue;
         if(!/\\/(?:manuscripts?|submissions?)\\/\\d/i.test(u.pathname)) continue;
+        // PeerJ puts action links such as "/validate/" under the same
+        // manuscript path; they are not separate submissions.
+        if(/\\/(?:validate|edit|submit)(?:\\/|$)/i.test(u.pathname)) continue;
         const title=norm(a.innerText);
-        if(title.length<15||/^(view|details|edit|open)$/i.test(title)) continue;
+        if(title.length<15||/^(view|details|edit|open|finalize\\s*&\\s*submit)$/i.test(title)) continue;
         const row=a.closest('tr,article,li,[class*="manuscript"],[class*="submission"]')||a.parentElement;
         const text=norm(row.innerText);
         if(/\\b(?:draft|incomplete submission)\\b/i.test(text)) continue;
