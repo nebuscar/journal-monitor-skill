@@ -350,12 +350,13 @@ def _write_statuses(token: str, sheet_id: str, records: list[dict],
             "range": f"{query_date_col}{item['row_number']}",
             "cells": [[{"value": queried_at}]],
         })
-        if not result.screenshot_path or not Path(result.screenshot_path).is_file():
-            writes.append({
-                "sheet_id": sheet_id,
-                "range": f"{evidence_col}{item['row_number']}",
-                "cells": [[{"rich_text": [{"type": "text", "text": ""}]}]],
-            })
+        # Always clear the previous evidence cell before writing this run's
+        # screenshot, so the table keeps only the latest final evidence.
+        writes.append({
+            "sheet_id": sheet_id,
+            "range": f"{evidence_col}{item['row_number']}",
+            "cells": [[{"rich_text": [{"type": "text", "text": ""}]}]],
+        })
     _cli_json(
         "sheets", "+cells-set", "--spreadsheet-token", token,
         "--writes", json.dumps(writes, ensure_ascii=False),
