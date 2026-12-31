@@ -321,3 +321,36 @@ def read_feishu_submissions(
         records=records,
         issues=issues,
     )
+
+
+def normalize_table_text(base_token: str, table_id: str) -> dict[str, int]:
+    """Remove link markup from text columns without changing other field types."""
+    import re
+    fields = _data(_call_cli([
+        "base", "+field-list", "--base-token", base_token, "--table-id", table_id,
+    ]))["fields"]
+    text_fields = [item for item in fields if item.get("type") == "text"]
+    rows = _query_cells(base_token, table_id, [item["name"] for item in text_fields])
+    updates = {}
+    changed_cells = 0
+    pattern = re.compile(r"\[([^\]\n]*)\]\(([^\s]+)\)")
+    for row in rows:
+        patch = {}
+        for item in text_fields:
+            value = row["values"].get(item["name"])
+            if not isinstance(value, str):
+                continue
+            plain = pattern.sub(lambda m: m.group(1) or m.group(2).removeprefix("mailto:"), value)
+            if plain != value:
+                patch[item["id"]] = plain
+        if patch:
+            updates[row["record_id"]] = patch
+            changed_cells += len(patch)
+    entries = list(updates.items())
+    for start in range(0, len(entries), 200):
+        _call_cli([
+            "base", "+record-batch-update", "--base-token", base_token,
+            "--table-id", table_id, "--json",
+            json.dumps({"update_records": dict(entries[start:start + 200])}, ensure_ascii=True),
+        ])
+    return {"rows": len(rows), "updated_rows": len(updates), "updated_cells": changed_cells}

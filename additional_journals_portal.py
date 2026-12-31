@@ -428,30 +428,40 @@ async def _query_group(page, records, root, kind):
                     await frame.locator("#datatable").wait_for(
                         state="visible", timeout=15000
                     )
-                    row = frame.locator("tr").filter(
+                    rows = frame.locator("#datatable tr").filter(
                         has_text=re.compile(re.escape(candidate["id"]), re.I)
-                    ).last
-                    detail = await _first(row, [
-                        'a:has-text("View Details")',
-                        'a:has-text("Details")',
-                        'a:has-text("Submission Details")',
-                    ])
-                    if not detail:
-                        title_links = row.get_by_role("link", name=candidate["title"], exact=True)
-                        if await title_links.count():
-                            detail = title_links.first
-                    if not detail and candidate.get("category") == "Submissions with a Decision":
-                        letter = row.get_by_role(
-                            "link", name=re.compile(r"View\s+Decision\s+Letter", re.I)
-                        )
-                        if await letter.count():
-                            detail = letter.first
-                            detail_is_letter = True
-                    if not detail:
-                        raise PortalError(
-                            "detail_page_not_opened",
-                            "已找到 PLOS ONE 稿件状态行，当前页面未提供可确认的稿件详情入口。",
-                        )
+                    )
+                    if await rows.count() != 1:
+                        raise PortalError("status_not_found", "稿件状态行未能唯一核对。")
+                    row = rows.first
+                    live = await row.evaluate("""row => {
+                        const table = row.closest('table');
+                        const header = Array.from(table.rows).find(r => /Current Status/i.test(r.innerText));
+                        const headers = header ? Array.from(header.cells).map(c => c.innerText.trim()) : [];
+                        const cells = Array.from(row.cells).map(c => c.innerText.trim());
+                        const statusIndex = headers.findIndex(t => /^Current Status$/i.test(t));
+                        const dateIndex = headers.findIndex(t => /^(Status Date|Date Final Disposition Set)$/i.test(t));
+                        return {status: statusIndex >= 0 ? cells[statusIndex] : '',
+                                date: dateIndex >= 0 ? cells[dateIndex] : '', text: row.innerText};
+                    }""")
+                    status = live.get("status", "").strip()
+                    if not status or _normalize(candidate["title"]) not in _normalize(live["text"]):
+                        raise PortalError("status_not_found", "稿件标题或 Current Status 未能核对。")
+                    await row.scroll_into_view_if_needed()
+                    target = root / _safe(record.manuscript_id)
+                    target.mkdir(parents=True, exist_ok=True)
+                    path = target / (
+                        f"{_safe(record.manuscript_id)}_{_safe(record.journal)}_"
+                        f"{datetime.now().astimezone():%Y%m%d_%H%M%S}_status.png"
+                    )
+                    masks = [page.get_by_text(record.email, exact=False)] if record.email else []
+                    await page.screenshot(path=str(path), full_page=False, mask=masks)
+                    results.append(_result(
+                        record, "success", "已核对稿号及标题，读取列表 Current Status 并保存视口截图。",
+                        candidate=candidate, status=status, update=live.get("date", ""),
+                        basis=basis + ";current_status_column", screenshot=str(path.resolve()),
+                    ))
+                    continue
                 else:
                     await page.goto(list_url, wait_until="domcontentloaded", timeout=30000)
                     detail = page.locator("a").filter(has_text=candidate["title"]).first

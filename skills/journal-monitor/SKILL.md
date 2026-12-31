@@ -38,6 +38,7 @@ description: 用用户当前提供的投稿表查询期刊稿件状态、保存�
 ## 查询规则
 
 - SR 使用 Playwright；IEEE Access 和 Frontiers 使用 Selenium + Microsoft Edge。
+- PLOS ONE 核对目标稿件编号和标题后，直接读取列表页 Current Status，保存该行可见的视口截图；无需打开详情页。Date Submission Began 不作为状态更新时间。
 - 其他已接入适配器按实际门户查询，不将页面导航当作成功；必须核对稿件编号、标题或账号唯一匹配关系和状态。
 - 默认跳过表中明确的最终拒稿和撤稿（`withdrawn`）状态，并保留原查询日期、状态和证据；撤稿记录后续不再重复查询。用户明确要求复核拒稿时才用 `--include-rejected`。
 - 遇到 CAPTCHA、MFA、额外身份验证、访问拒绝或无法唯一匹配时停止该记录，不绕过限制，不猜测状态。
@@ -47,6 +48,12 @@ description: 用用户当前提供的投稿表查询期刊稿件状态、保存�
   不得临时生成新的异常状态文案。外部回写使用结果的 `registration_status`
   和 `registration_remark`，正常状态保留门户确认值，跳过记录保持原值。
   备注列可映射 `query_remark`；没有备注列时保留本地诊断信息。
+
+## 表格纯文本规则
+
+- 所有文字内容默认以纯文本写入；不创建超链接、Markdown 链接或飞书人员提及。
+- 现有文字中的超链接只保留显示文字，移除链接目标；图片证据仍使用附件列。
+- 飞书 Base 每次回写后执行安装目录中的 `normalize_feishu_text.py --base-token <当前源> --table-id <当前表>`，清理文本列中的链接格式。源和表 ID 必须来自当前配置。
 
 ## 定时任务
 
