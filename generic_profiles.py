@@ -12,7 +12,7 @@ VERSION = "1.0.0"
 SOURCE_TYPES = {"workbook", "feishu_sheet", "feishu_base"}
 COLUMN_KEYS = {
     "manuscript_id", "journal", "email", "password", "title",
-    "system_number", "phase", "status", "query_date", "evidence",
+    "system_number", "phase", "status", "query_date", "evidence", "query_remark",
     "query_enabled",
 }
 

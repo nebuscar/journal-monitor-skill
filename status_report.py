@@ -11,6 +11,7 @@ import json
 import mimetypes
 from pathlib import Path
 import re
+from submission_rules import registration_status
 
 
 BEIJING = timezone(timedelta(hours=8), name="Asia/Shanghai")
@@ -106,7 +107,11 @@ def _make_entries(
         if not manuscript_id or not journal:
             continue
         result_code = _value(item, "result_code")
-        status = _value(item, "status") or RESULT_LABELS.get(result_code, "未取得状态")
+        raw_status = _value(item, "status")
+        status = (
+            registration_status(result_code, raw_status)
+            if result_code else raw_status or "待查询"
+        )
         entry = {
             "manuscript_id": manuscript_id,
             "journal": journal,

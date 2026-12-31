@@ -23,7 +23,10 @@ from collections import Counter, defaultdict
 from frontiers_portal import query_frontiers_records
 from ieee_access_portal import QueryResult, query_access_records
 from submission_workbook import SubmissionRecord, resolve_header_columns, validate_column_mapping
-from submission_rules import is_rejected_status, is_withdrawn_status
+from submission_rules import (
+    is_rejected_status, is_withdrawn_status, registration_status,
+    registration_remark, SKIPPED_RESULT_CODES,
+)
 
 
 PROJECT_DIR = Path(__file__).resolve().parent
@@ -37,7 +40,8 @@ JOURNAL_ALIASES = {
     "title": {"标题", "稿件标题", "论文标题", "title", "manuscripttitle"},
     "system_number": {"系统稿号", "投稿系统稿号", "投稿系统编号", "submissionid", "manuscriptid"},
     "phase": {"当前阶段", "当前状态", "阶段", "phase", "currentphase"},
-    "status": {"状态", "status", "当前状态"},
+    "status": {"稿件查询状态", "状态", "status", "当前状态"},
+    "query_remark": {"查询备注", "queryremark"},
     "evidence": {"证据", "截图", "evidence", "screenshot"},
     "query_date": {"查询日期", "查询时间", "querydate", "querytime", "checkedat"},
 }
@@ -288,36 +292,7 @@ async def _query_sr(record: SubmissionRecord, evidence_root: Path, unique_email:
 
 
 def _status_text(result: QueryResult) -> str:
-    if result.result_code == "dashboard_only":
-        # The user accepts the IEEE Publishing Portal My Manuscripts card as
-        # the evidence surface for Access. Keep the sheet value equal to the
-        # portal's visible workflow status instead of adding an implementation
-        # note that is useful only in local diagnostics.
-        return result.status or "未确认：看板未显示可识别状态"
-    if result.status:
-        return result.status
-    mapping = {
-        "unsupported_journal": "未查询：当前自动化暂不支持该期刊",
-        "missing_credentials": "未查询：缺少邮箱或密码",
-        "missing_match_fields": "未查询：缺少可匹配的稿件信息",
-        "ambiguous_account": "未查询：邮箱对应多条表格记录",
-        "ambiguous_submission": "未查询：账号下有多篇稿件，无法匹配",
-        "status_not_found": "未确认：系统页面未显示可识别状态",
-        "authentication_challenge": "未查询：系统要求额外身份验证",
-        "login_failed": "未查询：登录未完成",
-        "query_failed": "未确认：查询失败",
-        "not_found_in_workbook": "未查询：表中未找到稿件",
-        "ambiguous_duplicate_id": "未查询：同一期刊的稿件编号重复",
-        "ambiguous_match": "未确认：账号下有多篇稿件，无法唯一匹配",
-        "manuscript_not_found": "未确认：账号下未找到对应稿件",
-        "not_found": "未确认：账号下未找到对应稿件",
-        "invalid_credentials": "未查询：系统未接受登录凭据",
-        "browser_unavailable": "未查询：浏览器未能启动",
-        "portal_unavailable": "未查询：投稿系统暂不可访问",
-    }
-    return mapping.get(
-        result.result_code, f"未确认：{result.detail or result.result_code}"
-    )
+    return registration_status(result.result_code, result.status)
 
 
 def _write_statuses(token: str, sheet_id: str, records: list[dict],
@@ -340,6 +315,15 @@ def _write_statuses(token: str, sheet_id: str, records: list[dict],
         result = result_map[
             (item["manuscript_id"].casefold(), _normalize(item["journal"]))
         ]
+        if result.result_code in SKIPPED_RESULT_CODES:
+            continue
+        if "query_remark" in fields:
+            remark_col = _column_name(fields["query_remark"] + 1)
+            writes.append({
+                "sheet_id": sheet_id,
+                "range": f"{remark_col}{item['row_number']}",
+                "cells": [[{"value": registration_remark(result.result_code, result.detail)}]],
+            })
         writes.append({
             "sheet_id": sheet_id,
             "range": f"{status_col}{item['row_number']}",
@@ -357,13 +341,16 @@ def _write_statuses(token: str, sheet_id: str, records: list[dict],
             "range": f"{evidence_col}{item['row_number']}",
             "cells": [[{"rich_text": [{"type": "text", "text": ""}]}]],
         })
-    _cli_json(
-        "sheets", "+cells-set", "--spreadsheet-token", token,
-        "--writes", json.dumps(writes, ensure_ascii=False),
-    )
+    if writes:
+        _cli_json(
+            "sheets", "+cells-set", "--spreadsheet-token", token,
+            "--writes", json.dumps(writes, ensure_ascii=False),
+        )
 
     for item in records:
         result = result_map[(item["manuscript_id"].casefold(), _normalize(item["journal"]))]
+        if result.result_code in SKIPPED_RESULT_CODES:
+            continue
         cell = f"{evidence_col}{item['row_number']}"
         if result.screenshot_path and Path(result.screenshot_path).is_file():
             image_path = Path(result.screenshot_path).resolve()

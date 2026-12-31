@@ -27,7 +27,7 @@ FIELD_ALIASES = {
     "title": ("标题", "稿件标题"),
     "journal": ("投稿期刊", "目标期刊", "期刊"),
     "phase": ("当前阶段", "阶段", "phase", "currentphase"),
-    "status": ("当前状态", "状态", "status", "currentstatus"),
+    "status": ("稿件查询状态", "当前状态", "状态", "status", "currentstatus"),
     "email": ("账号", "投稿邮箱", "邮箱", "登录邮箱"),
     "password": ("密码", "登录密码"),
     "system_number": ("系统稿号", "投稿系统稿号", "投稿系统编号"),

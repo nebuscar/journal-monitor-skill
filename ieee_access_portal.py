@@ -49,7 +49,11 @@ class QueryResult:
     detail: str
 
     def as_public_dict(self) -> dict[str, str]:
-        return asdict(self)
+        from submission_rules import registration_status, registration_remark
+        data = asdict(self)
+        data["registration_status"] = registration_status(self.result_code, self.status)
+        data["registration_remark"] = registration_remark(self.result_code, self.detail)
+        return data
 
 
 class AccessPortalError(Exception):
